@@ -1,0 +1,78 @@
+name: Feature request
+description: Suggest an improvement to the Acaia SDK.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The SDK covers four scale functions: weight, tare, timer, and battery. Requests for other scale functions are out of scope and will be closed.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the existing issues and did not find this request.
+          required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Scanning and connection
+        - Weight
+        - Tare
+        - Timer
+        - Battery
+        - Sample applications
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: platforms
+    attributes:
+      label: Platforms
+      description: Select every platform the request applies to.
+      multiple: true
+      options:
+        - iOS
+        - macOS
+        - Android
+        - Windows
+        - Linux
+        - Embedded device
+    validations:
+      required: true
+  - type: dropdown
+    id: sdks
+    attributes:
+      label: SDKs
+      description: Select every SDK the request applies to.
+      multiple: true
+      options:
+        - Swift
+        - Kotlin
+        - C# (.NET)
+        - Python
+        - C
+        - The Acaia Open Protocol specification
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Describe what you are trying to do and what makes it difficult today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the change you would like to see.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

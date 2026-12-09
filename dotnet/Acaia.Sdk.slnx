@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/examples/">
+    <Project Path="examples/Acaia.Example.Console/Acaia.Example.Console.csproj" />
+    <Project Path="examples/Acaia.Example.Wpf/Acaia.Example.Wpf.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Acaia.Sdk/Acaia.Sdk.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Acaia.Sdk.Tests/Acaia.Sdk.Tests.csproj" />
+  </Folder>
+</Solution>

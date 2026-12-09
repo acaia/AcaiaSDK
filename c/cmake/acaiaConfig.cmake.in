@@ -1,0 +1,23 @@
+# Copyright 2026 Acaia Corp.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Package configuration for find_package(acaia).
+#
+# Targets:
+#   acaia::acaia        The core library.
+#   acaia::acaia_linux  The BlueZ transport, when the package was built with it.
+
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+set(acaia_WITH_LINUX @ACAIA_WITH_LINUX@)
+if(acaia_WITH_LINUX)
+  find_dependency(PkgConfig)
+  pkg_check_modules(ACAIA_SYSTEMD REQUIRED IMPORTED_TARGET libsystemd)
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/acaiaTargets.cmake")
+
+set(acaia_linux_FOUND ${acaia_WITH_LINUX})
+check_required_components(acaia)

@@ -1,0 +1,270 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new commit on a pull request cancels the run of the commit before it. A push to main has a
+# group of its own, so its run is never cancelled and never waits: each run checks only the SDKs
+# its own push changed, and a cancelled run would leave that push unchecked.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Repository checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Validate test vectors
+        run: |
+          for file in protocol/vectors/*.json; do
+            python3 -m json.tool "$file" > /dev/null
+          done
+
+      - name: Test the script that selects the SDK jobs
+        run: scripts/test-ci-changed-areas.sh
+
+  # Decides which SDK jobs run. A pull request that changes one SDK runs only the jobs of that SDK.
+  # A change to the protocol specification, the test vectors, or the workflows runs them all.
+  changes:
+    name: Changed SDKs
+    runs-on: ubuntu-latest
+    outputs:
+      swift: ${{ steps.areas.outputs.swift }}
+      kotlin: ${{ steps.areas.outputs.kotlin }}
+      dotnet: ${{ steps.areas.outputs.dotnet }}
+      python: ${{ steps.areas.outputs.python }}
+      c: ${{ steps.areas.outputs.c }}
+    steps:
+      # The whole history, so that the merge base of the two commits is present.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Find the SDKs that the change affects
+        id: areas
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: scripts/ci-changed-areas.sh "$BASE" "$HEAD" | tee -a "$GITHUB_OUTPUT"
+
+  swift:
+    name: Swift
+    needs: changes
+    if: needs.changes.outputs.swift == 'true'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build
+        run: swift build
+
+      - name: Test
+        run: swift test
+
+      - name: Build the example app for iOS
+        run: >
+          xcodebuild build
+          -project apple/example/AcaiaExample.xcodeproj
+          -scheme AcaiaExample
+          -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO
+
+      - name: Build the example app for macOS
+        run: >
+          xcodebuild build
+          -project apple/example/AcaiaExample.xcodeproj
+          -scheme AcaiaExample
+          -destination 'generic/platform=macOS'
+          CODE_SIGNING_ALLOWED=NO
+
+  kotlin:
+    name: Kotlin
+    needs: changes
+    if: needs.changes.outputs.kotlin == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Test and build
+        run: ./gradlew test assembleDebug
+
+  c:
+    # GitHub adds the matrix value to the name: "C (gcc)". A name with an expression would show
+    # the expression itself when the job is skipped.
+    name: C
+    needs: changes
+    if: needs.changes.outputs.c == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+    defaults:
+      run:
+        working-directory: c
+    env:
+      CC: ${{ matrix.compiler }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install the dependencies of the Linux transport and its mock tests
+        run: >
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends
+          libsystemd-dev pkg-config dbus python3-dbus python3-gi
+
+      - name: Configure
+        run: >
+          cmake -S . -B build
+          -DACAIA_WARNINGS_AS_ERRORS=ON
+          -DACAIA_SANITIZE=ON
+          -DACAIA_BUILD_LINUX=ON
+          -DACAIA_BUILD_EXAMPLES=ON
+          -DACAIA_TEST_LINUX_MOCK=ON
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Run the porting example
+        run: ./build/examples/porting/acaia_porting_example
+
+      - name: Build the core without CMake, as firmware does
+        run: $CC -std=c99 -Wall -Wextra -Wpedantic -Werror -Iinclude -c src/*.c
+
+      - name: Check that the shared libraries export only the public API
+        run: |
+          cmake -S . -B build-shared -DBUILD_SHARED_LIBS=ON -DACAIA_BUILD_TESTS=OFF
+          cmake --build build-shared --parallel
+          bash tests/check_exports.sh include build-shared/libacaia.so build-shared/libacaia_linux.so
+
+  dotnet:
+    name: .NET
+    needs: changes
+    if: needs.changes.outputs.dotnet == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dotnet
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # The integration tests of the BlueZ transport run on a private bus with python-dbusmock.
+      - name: Install dbus and python-dbusmock
+        run: sudo apt-get update && sudo apt-get install -y dbus python3-dbusmock
+
+      # The solution includes the console example, which builds for net10.0 here.
+      - name: Build
+        run: dotnet build Acaia.Sdk.slnx -warnaserror
+
+      # ACAIA_REQUIRE_MOCK_BLUEZ makes the integration tests fail, instead of skip, without the tools.
+      - name: Test
+        run: dotnet test Acaia.Sdk.slnx --no-build
+        env:
+          ACAIA_REQUIRE_MOCK_BLUEZ: "1"
+
+      - name: Run the console example with the simulated scale
+        run: >
+          printf 'u\nt\nq\n' |
+          timeout 60 dotnet run --no-build --project examples/Acaia.Example.Console -- --simulated --scan-seconds 1
+
+  python:
+    name: Python
+    needs: changes
+    if: needs.changes.outputs.python == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.14"]
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+          cache-dependency-glob: python/uv.lock
+
+      - name: Check that the license files match the repository's
+        run: |
+          cmp LICENSE ../LICENSE
+          cmp NOTICE ../NOTICE
+
+      - name: Install
+        run: uv sync --locked
+
+      - name: Lint
+        run: |
+          uv run ruff check
+          uv run ruff format --check
+
+      - name: Type check
+        run: uv run mypy
+
+      - name: Test
+        run: uv run pytest --cov --cov-fail-under=80
+
+      - name: Run the example with the simulated scale
+        run: uv run python examples/acaia_cli.py --simulated --duration 2 < /dev/null
+
+  dotnet-windows:
+    name: .NET on Windows
+    needs: changes
+    if: needs.changes.outputs.dotnet == 'true'
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: dotnet
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build the SDK for Windows
+        run: dotnet build src/Acaia.Sdk/Acaia.Sdk.csproj -f net10.0-windows10.0.19041.0 -warnaserror
+
+      - name: Build the example app
+        run: dotnet build examples/Acaia.Example.Wpf/Acaia.Example.Wpf.csproj -warnaserror
+
+      - name: Build the console example for Windows
+        run: dotnet build examples/Acaia.Example.Console/Acaia.Example.Console.csproj -warnaserror
+
+  # One check that stands for the whole workflow, for branch protection: a job that was skipped
+  # because its SDK did not change counts as passed.
+  result:
+    name: CI result
+    if: always()
+    needs: [checks, changes, swift, kotlin, c, dotnet, python, dotnet-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail when a job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

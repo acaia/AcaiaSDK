@@ -1,0 +1,93 @@
+name: Bug report
+description: Report a problem with the Acaia SDK or its sample applications.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report security vulnerabilities here. Follow the [security policy](https://github.com/acaia/AcaiaSDK/security/policy) instead.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the existing issues and did not find this problem.
+          required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - iOS
+        - macOS
+        - Android
+        - Windows
+        - Linux
+        - Embedded device
+    validations:
+      required: true
+  - type: dropdown
+    id: sdk
+    attributes:
+      label: SDK
+      description: The SDK your application uses.
+      options:
+        - Swift
+        - Kotlin
+        - C# (.NET)
+        - Python
+        - C
+        - None, my own implementation of the Acaia Open Protocol
+    validations:
+      required: true
+  - type: input
+    id: os-version
+    attributes:
+      label: Operating system version
+      description: The version of the operating system on the device that runs your application.
+    validations:
+      required: true
+  - type: input
+    id: sdk-version
+    attributes:
+      label: SDK version
+      description: The version of the Acaia SDK you are using.
+    validations:
+      required: true
+  - type: input
+    id: scale-model
+    attributes:
+      label: Scale model
+      description: The Acaia scale you are connecting to.
+    validations:
+      required: true
+  - type: input
+    id: firmware-version
+    attributes:
+      label: Scale firmware version
+      description: Leave this empty if you do not know it.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the steps that lead to the problem. Include a minimal code sample if you can.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Paste any relevant log output. Remove personal information first.
+      render: text

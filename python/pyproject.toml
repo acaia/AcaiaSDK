@@ -1,0 +1,91 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "acaia-sdk"
+version = "1.0.0"
+description = "Connect to Acaia scales over Bluetooth Low Energy: weight, tare, timer, and battery."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.10"
+authors = [{ name = "Acaia Corp." }]
+keywords = ["acaia", "scale", "bluetooth", "ble", "coffee"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Framework :: AsyncIO",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: System :: Hardware",
+    "Typing :: Typed",
+]
+dependencies = ["bleak>=3.1,<4"]
+
+[project.urls]
+Homepage = "https://github.com/acaia/AcaiaSDK"
+Repository = "https://github.com/acaia/AcaiaSDK"
+Issues = "https://github.com/acaia/AcaiaSDK/issues"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4",
+    "pytest>=9.2",
+    "pytest-asyncio>=1.5",
+    "pytest-cov>=7.1",
+    "ruff>=0.17",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/acaia_sdk"]
+
+[tool.hatch.build.targets.sdist]
+# The tests need the shared vectors in ../protocol, so they stay in the repository.
+only-include = ["src/acaia_sdk", "README.md", "LICENSE", "NOTICE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "--strict-markers"
+
+[tool.coverage.run]
+source = ["acaia_sdk"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "\\.\\.\\."]
+
+[tool.mypy]
+strict = true
+python_version = "3.10"
+files = ["src", "tests", "examples"]
+warn_unreachable = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests", "examples"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "B", "UP", "SIM", "C4", "RUF", "N", "D", "ANN", "ASYNC",
+    "PT", "RET", "PL", "TRY", "BLE", "PIE", "PERF", "FBT",
+]
+ignore = [
+    "PLR2004", # Magic values: the protocol tables are clearer with the literal bytes in tests.
+    "TRY003",  # Long messages outside the exception class.
+    "PLR0913", # Many arguments: some constructors mirror the other SDKs.
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["PLR2004", "FBT", "PLR0915"]

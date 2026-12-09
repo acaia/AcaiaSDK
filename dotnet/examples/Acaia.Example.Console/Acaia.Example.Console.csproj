@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!--
+      On Windows, the Windows target gives Bluetooth through the Windows Runtime API. Elsewhere, the
+      plain target gives Bluetooth through BlueZ on Linux, and the simulated scale everywhere.
+    -->
+    <TargetFramework Condition="$([MSBuild]::IsOSPlatform('Windows'))">net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework Condition="!$([MSBuild]::IsOSPlatform('Windows'))">net10.0</TargetFramework>
+    <RootNamespace>Acaia.Example.ConsoleApp</RootNamespace>
+    <AssemblyName>Acaia.Example.Console</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.15" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Acaia.Sdk/Acaia.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

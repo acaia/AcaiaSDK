@@ -1,0 +1,42 @@
+<UserControl x:Class="Acaia.Example.Wpf.Views.ScanView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="Scales" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,12" />
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                <RadioButton Content="Bluetooth" GroupName="Source" IsChecked="{Binding IsBluetooth}" Margin="0,0,16,0" />
+                <RadioButton Content="Simulated" GroupName="Source" IsChecked="{Binding IsSimulated}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal">
+                <Button Content="Scan" Command="{Binding ScanCommand}" />
+                <Button Content="Stop" Command="{Binding StopCommand}" />
+                <ProgressBar Width="120" Height="6" IsIndeterminate="True"
+                             Visibility="{Binding IsScanning, Converter={StaticResource VisibleWhenTrue}}" />
+            </StackPanel>
+            <TextBlock Style="{StaticResource ErrorText}" Text="{Binding ErrorMessage}"
+                       Visibility="{Binding HasError, Converter={StaticResource VisibleWhenTrue}}" />
+        </StackPanel>
+        <ListBox ItemsSource="{Binding Scales}" Margin="0,12,0,0" HorizontalContentAlignment="Stretch">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <Grid Margin="4,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding Details}" Foreground="Gray" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Button Content="Connect" Command="{Binding ConnectCommand}" />
+                            <Button Content="Open" Command="{Binding OpenCommand}" />
+                            <Button Content="Disconnect" Command="{Binding DisconnectCommand}" Margin="0" />
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</UserControl>
