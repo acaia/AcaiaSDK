@@ -28,7 +28,7 @@ The SDK is implemented natively for each platform, using that platform's standar
 
 The Kotlin SDK is on Maven Central, and the C# SDK is on NuGet. The package on PyPI is not published yet. Until it is, add the Python SDK from source, as its section below describes.
 
-The SDK supports Pearl, Lunar, Onyx, and Pyxis Black. Section 7 of the [protocol specification](protocol/acaia-open-protocol.md) lists the Bluetooth names that identify the models.
+Section 7 of the [protocol specification](protocol/acaia-open-protocol.md) lists the Bluetooth names that identify the supported models.
 
 ### Swift
 
