@@ -442,7 +442,7 @@ The name of a scale identifies its model (section 2.1).
 | `ACAIAM-O` | Onyx |
 | `ACAIAP` | Pearl |
 | `ACAIAS` | Not given by the name. Treat as Umbra. |
-| `ACAIAS-P` | Pyxis2 |
+| `ACAIAS-P` | Pyxis2 / Pyxis Black |
 | `CINCO` | Cinco |
 | `COSMO` | Cosmo |
 | `INFOS` | Pearl or Lunar. Treat as Pearl. |
